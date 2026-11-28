@@ -18,11 +18,14 @@ export const ToastProvider = ({ children }) => {
 
     const showToast = useCallback((message, options = {}) => {
         const id = `${Date.now()}-${Math.random()}`;
-        const {
-            type = 'info',
-            title,
-            duration = 4000
-        } = options;
+        const { type = 'info', title, duration = 4000 } = options;
+
+        message = typeof message === 'string'
+            ? message
+            : message?.response?.data?.message
+                || message?.data?.message
+                || message?.message
+                || 'Something went wrong.';
 
         setToasts(prev => [
             ...prev,
@@ -41,10 +44,10 @@ export const ToastProvider = ({ children }) => {
 
     const toast = useMemo(() => ({
         show: showToast,
-        success: (message, options = {}) => showToast(message, { ...options, type: 'success' }),
-        error: (message, options = {}) => showToast(message, { ...options, type: 'danger' }),
-        warning: (message, options = {}) => showToast(message, { ...options, type: 'warning' }),
-        info: (message, options = {}) => showToast(message, { ...options, type: 'info' }),
+        success: (message='Successfull!!', options = {}) => showToast(message, { ...options, type: 'success' }),
+        error: (message='There is an error!!', options = {}) => showToast(message, { ...options, type: 'danger' }),
+        warning: (message='Warning!!', options = {}) => showToast(message, { ...options, type: 'warning' }),
+        info: (message='Information!!', options = {}) => showToast(message, { ...options, type: 'info' }),
         dismiss: removeToast
     }), [showToast, removeToast]);
 

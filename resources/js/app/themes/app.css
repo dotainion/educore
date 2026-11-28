@@ -39,6 +39,5 @@
 }
 
 .wizard-topbar-hover:hover {
-    border: 1px solid var(--bs-primary) !important;
     opacity: 1 !important;
 }

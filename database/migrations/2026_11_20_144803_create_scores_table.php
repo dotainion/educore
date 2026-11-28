@@ -1,0 +1,39 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('scores', function (Blueprint $table) {
+            $table->uuid('scoreId')->primary();
+
+            $table->uuid('reportId');
+            $table->foreignUuid('createdById')->constrained('users', 'userId');
+            $table->uuid('referenceId')->nullable();
+
+            $table->string('title')->nullable()->default(null);
+            $table->unsignedTinyInteger('max');
+            $table->unsignedTinyInteger('min');
+
+            $table->string('status')->default('active');
+
+            $table->timestamps();
+            $table->softDeletes();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('scores');
+    }
+};

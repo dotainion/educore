@@ -1,75 +1,75 @@
-import { useEffect, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-export const PageNavigationWrapper = ({ routesObjects, firstPath }) => {
+export const PageNavigation = ({ routesObjects, firstPath }) => {
     
     const navigate = useNavigate();
     const location = useLocation();
 
-    const formRef = useRef();
+    const timeoutRef = useRef();
 
     const steps = Object.entries(routesObjects)
         .filter(([key, value]) => !['base', 'absolute'].includes(key) && typeof value === 'string')
         .map(([key, value]) => value);
 
-    const currentStep = location.pathname.replace(`${routesObjects.base.replace('*', '')}`, '');
+    const currentStep = useMemo(()=>{
+        const base = routesObjects.base.replace('*', '');
+        const found = steps.find((p)=>p.startsWith(base));
+        if(found) return location.pathname;
+        return location.pathname.replace(base, '');
+    }, [routesObjects, location, steps]);
 
     const currentIndex = steps.indexOf(currentStep);
 
     const continues = (response) => {
         if (currentIndex !== -1 && currentIndex < steps.length - 1) {
-            navigate(routesObjects.absolute(steps[currentIndex + 1]));
+            navigate(steps[currentIndex + 1]);
         }
     };
 
     const previous = () => {
         if (currentIndex > 0) {
-            navigate(routesObjects.absolute(steps[currentIndex - 1]));
+            navigate(steps[currentIndex - 1]);
         }
     };
 
     const onClick = () => {
+        if(window?.hasNavError?.()) return;
+
         const form = document.querySelector('form');
-        if(!form) return;
+        if(!form) return continues();
 
         form.requestSubmit();
         
-        setTimeout(() => {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = setTimeout(() => {
             if(!form?.apiRequest) return;
-
             form.apiRequest.then(continues).catch((error)=>{
                 console.log(error);
             });
         }, 500);
     }
 
-    useEffect(()=>{
-        formRef.current = document.querySelector('form');
-        if(!formRef.current) return;
-        formRef.current.addEventListener('submit', ()=>{
-
-        });
-    }, []);
-
     return (
-        <div className="d-flex justify-content-end gap-2">
+        <div className="d-flex justify-content-center gap-2">
             {!location.pathname.endsWith(firstPath) && (
                 <button
                     type="button"
-                    className="btn btn-secondary px-4"
+                    className="d-flex align-items-center gap-2 btn btn-secondary px-4"
                     onClick={previous}
                 >
-                    <i className="bi bi-arrow-left ms-2"></i>
+                    <i className="bi bi-arrow-left"></i>
                     Previouse
                 </button>
             )}
             <button
                 type="button"
-                className="btn btn-primary px-4"
+                data-continue="continue"
+                className="d-flex align-items-center gap-2 btn btn-primary px-4"
                 onClick={onClick}
             >
                 Continue
-                <i className="bi bi-arrow-right ms-2"></i>
+                <i className="bi bi-arrow-right"></i>
             </button>
         </div>
     );

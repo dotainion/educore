@@ -13,11 +13,14 @@ class DatabaseSeeder extends Seeder
     protected array $production = [
         RolePermissionSeeder::class,
         AdminAccountSeeder::class,
+        TermSeeder::class,
     ];
     protected array $development = [
         ClassFormSeeder::class,
         StudentSeeder::class,
-        SubjectSeeder::class
+        SubjectSeeder::class,
+        GradeSeeder::class,
+        ReportSeeder::class
     ];
 
     private function seeders(): array{

@@ -1,8 +1,8 @@
 import { Outlet, useParams } from "react-router-dom";
 import { HorizontalWizard } from "../components/HorizontalWizard"
 import { routes } from "../routes/Routes";
-import { PageNavigationWrapper } from "../components/PageNavigationWrapper";
 import { StudentCrudSidebar } from "../components/StudentCrudSidebar";
+import { PageNavigation } from "../components/PageNavigation";
 
 export const StudentCrudLayout = () =>{
 
@@ -70,7 +70,7 @@ export const StudentCrudLayout = () =>{
                     
                     <StudentCrudSidebar />                    
 
-                    <PageNavigationWrapper
+                    <PageNavigation
                         routesObjects={routes.studentCrud}
                         firstPath={routes.studentCrud.information()}
                     />

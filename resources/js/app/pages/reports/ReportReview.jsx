@@ -1,93 +1,52 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { api } from "../../service/Api";
+import { GradeSheet } from "../../components/GradeSheet";
+import { Behaviours } from "../../components/Behaviours";
+import { Comment } from "../../components/Comment";
+import { Signature } from "../../components/Signature";
+import { AdditionalNote } from "../../components/AdditionalNote";
+import { useProgressReport } from "../../providers/ProgressReportProvider";
+import { useNavigate } from "react-router-dom";
+import { routes } from "../../routes/Routes";
 
 export const ReportReview = () => {
-    const [report, setReport] = useState({
-        student: {},
-        attendance: {},//createAttendance(),
-        profiles: {},//createProfiles(),
-        marks: {},
-        classAverages: null,//createTermValues(""),
-        comments: null,//createTermValues(""),
-        principalComments: null,//createTermValues(""),
-        signatures: null,//createSignatures(),
-        promotion: "N/A",
-        additionalNotes: "",
-    });
-    const SUBJECT_GROUPS = [
-        {
-            name: "SOCIAL DEVELOPMENT",
-            subjects: [
-                "Religion",
-                "Health & Family Life",
-                "Personal Development",
-            ],
-        },
-        {
-            name: "LANGUAGE",
-            subjects: [
-                "Literacy",
-                "English Language",
-                "English Literature",
-                "French",
-                "Spanish",
-            ],
-        },
-        {
-            name: "GENERAL STUDIES",
-            subjects: [
-                "History",
-                "Social Studies",
-                "Geography",
-                "Religious Education",
-            ],
-        },
-        {
-            name: "SCIENCE",
-            subjects: [
-                "Mathematics",
-                "Agriculture Science",
-                "Integrated Science",
-                "Biology",
-                "Human and Social Biology",
-                "Physics",
-                "Chemistry",
-                "Physical Education",
-            ],
-        },
-        {
-            name: "BUSINESS",
-            subjects: [
-                "Principles of Business",
-                "Principles of Accounts",
-                "Office Administration",
-                "Economics",
-                "Electronic Document Preparation & Management",
-            ],
-        },
-        {
-            name: "TECHNICAL",
-            subjects: [
-                "Information Technology",
-                "Technical Drawing",
-                "Building & Furniture Technology",
-                "Visual Art",
-                "Food, Nutrition & Health",
-                "Home Management",
-                "Clothing, Textile & Fashion",
-                "Home Economics",
-                "Woodwork",
-                "Theatre Arts",
-                "Music",
-                "Electronics / Electricity",
-                "Industrial Technology",
-                "Electronics",
-            ],
-        },
-    ];
+    const { term, report } = useProgressReport();
 
-    const getTermMark = (subject, term) => {
-        return null
-    }
+    const [grades, setGrades] = useState([]);
+    const [attendance, setAttendance] = useState({});
+
+    const navigate = useNavigate();
+
+    const terms = useMemo(() => term ? [term] : [], [term]);
+
+    const submit = (e) => {
+        navigate(routes.progressReport.absolute().workspace);
+    };
+
+    const average = useMemo(()=>{
+        let copy = {};
+        terms.forEach((t)=>{
+            const list = grades.filter((g)=>g.attributes.termId === term.id);
+            const total = list.reduce((sum, g)=>sum + Number(g.attributes.grade || 0), 0);
+            const percentage = list.length ? (total / list.length).toFixed(2) : 0;
+            copy[t.id] = { total, percentage, list };
+        });
+        return copy;
+    }, [terms, grades]);
+
+    useLayoutEffect(()=>{
+        window.hasNavError = () => true;
+
+        const continueBtn = document.querySelector('[data-continue=continue]');
+        continueBtn.addEventListener('click', submit);
+
+        return () => {
+            window.hasNavError = () => false;
+            continueBtn.removeEventListener('click', submit);
+        }
+    }, [submit]);
+    
+    if(!report) return null;
 
     return (
         <div>
@@ -105,7 +64,7 @@ export const ReportReview = () => {
             <div className="text-center border rounded-3 p-4 mb-4">
                 <h4 className="h4 fw-bold mb-1">Student Report Card</h4>
                 <div className="text-secondary">
-                    Academic Year {report.student.academicYear}
+                    Academic Year {report.attributes.academicYear}
                 </div>
             </div>
 
@@ -117,12 +76,12 @@ export const ReportReview = () => {
             </div>
 
             <div className="row g-3 mb-4">
-                <ReviewValue label="Student Name" value={report.student.name} />
-                <ReviewValue label="Student ID" value={report.student.id} />
+                <ReviewValue label="Student Name" value={report.attributes.student.attributes.fullName} />
+                <ReviewValue label="Student ID" value={report.attributes.student.id} />
                 <ReviewValue label="Class / Form" value={/*selectedClass?.name || report.student.form*/null} />
-                <ReviewValue label="Number in Form" value={report.student.numberInForm} />
-                <ReviewValue label="Academic Year" value={report.student.academicYear} />
-                <ReviewValue label="Term Period" value={report.student.term} />
+                <ReviewValue label="Number in Form" value={/*report.attributes.numberInForm'*/null} />
+                <ReviewValue label="Academic Year" value={report.attributes.academicYear} />
+                <ReviewValue label="Term Period" value={report.attributes.term.attributes.label} />
             </div>
 
             <div className="mb-4">
@@ -143,14 +102,14 @@ export const ReportReview = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {["Term 1", "Term 2", "Term 3"].map(term => (
-                            <tr key={term}>
-                                <th>{term}</th>
-                                <td>{/*report.attendance[term].sessions || "—"*/}</td>
-                                <td>{/*report.attendance[term].absent || "—"*/}</td>
-                                <td>{/*report.attendance[term].late || "—"*/}</td>
+                        {term && (
+                            <tr key={term.id}>
+                                <th>{term.attributes.label}</th>
+                                <td>{attendance?.sessions || '—'}</td>
+                                <td>{attendance?.absent || '—'}</td>
+                                <td>{attendance?.late || '—'}</td>
                             </tr>
-                        ))}
+                        )}
                     </tbody>
                 </table>
             </div>
@@ -162,36 +121,12 @@ export const ReportReview = () => {
                 </h3>
             </div>
 
-            {SUBJECT_GROUPS.map(group => (
-                <div className="table-responsive mb-3" key={group.name}>
-                    <table className="table table-bordered align-middle">
-                        <thead className="table-light">
-                            <tr>
-                                <th colSpan="4">{group.name}</th>
-                            </tr>
-                            <tr>
-                                <th>Subject</th>
-                                <th>Term 1</th>
-                                <th>Term 2</th>
-                                <th>Term 3 Total</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {group.subjects.map(subject => {
-                                const values = report.marks[subject] || {};
-                                return (
-                                    <tr key={subject}>
-                                        <td>{subject}</td>
-                                        <td>{values.term1 || "—"}</td>
-                                        <td>{values.term2 || "—"}</td>
-                                        <td>{getTermMark(subject, "Term 3") ?? "—"}</td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            ))}
+            {term && (
+                <GradeSheet
+                    terms={terms}
+                    gradeCallback={setGrades}
+                />
+            )}
 
             <div className="mb-4">
                 <h3 className="h5 fw-bold mb-1">
@@ -201,22 +136,22 @@ export const ReportReview = () => {
             </div>
 
             <div className="row g-3 mb-4">
-                {["Term 1", "Term 2", "Term 3"].map(term => (
-                    <ReviewValue
-                        key={term}
-                        label={`${term} Student Average`}
-                        //value={averages[term] === "—" ? "—" : `${averages[term]}%`}
-                    />
-                ))}
-                {["Term 1", "Term 2", "Term 3"].map(term => (
-                    <ReviewValue
-                        key={`${term}-class`}
-                        label={`${term} Class Average`}
-                        //value={report.classAverages[term] ? `${report.classAverages[term]}%` : "—"}
-                    />
-                ))}
-                <ReviewValue label="Subjects Passed" value={/*report.subjectsPassed*/null} />
-                <ReviewValue label="Promotion Status" value={report.promotion} />
+                {term && (
+                    <>
+                        <ReviewValue
+                            key={`stud-average-${term.id}`}
+                            label={`${term.attributes.label} Student Average`}
+                            value={`${average[term.id].percentage}%`}
+                        />
+                        <ReviewValue
+                            key={`class-average-${term.id}`}
+                            label={`${term.attributes.label} Class Average`}
+                            //value={report.classAverages[term] ? `${report.classAverages[term]}%` : "—"}
+                        />
+                    </>
+                )}
+                <ReviewValue label="Subjects Passed" value={report.attributes.subjectsPassed} />
+                <ReviewValue label="Promotion Status" value={report.attributes.promotionStatus} />
             </div>
 
             <div className="mb-4">
@@ -225,32 +160,14 @@ export const ReportReview = () => {
                     Behaviour & Profile
                 </h3>
             </div>
-
-            {["Term 1", "Term 2", "Term 3"].map(term => (
-                <div className="border rounded-3 p-3 mb-3" key={term}>
-                    <h4 className="h6 fw-bold">{term}</h4>
-                    <div className="row g-2">
-                        {[
-                            "Attitude to Authority",
-                            "Responsibility",
-                            "Co-operation",
-                            "Attitude to Correction",
-                            "Leadership",
-                            "Deportment",
-                            "Sociability",
-                            "Initiative",
-                            "Conflict Management",
-                            "Application",
-                        ].map(behaviour => (
-                            <ReviewValue
-                                key={behaviour}
-                                label={behaviour}
-                                //value={report.profiles[term][behaviour]}
-                            />
-                        ))}
-                    </div>
-                </div>
-            ))}
+            
+            {term && (
+                <Behaviours
+                    terms={terms}
+                    attendanceCallback={setAttendance}
+                    readOnly
+                />
+            )}
 
             <div className="mb-4">
                 <h3 className="h5 fw-bold mb-1">
@@ -259,19 +176,9 @@ export const ReportReview = () => {
                 </h3>
             </div>
 
-            {["Term 1", "Term 2", "Term 3"].map(term => (
-                <div className="border rounded-3 p-3 mb-3" key={term}>
-                    <h4 className="h6 fw-bold">{term}</h4>
-                    <div className="mb-3">
-                        <div className="small text-secondary">Form Teacher's Comments</div>
-                        <p className="mb-0 text-break">{/*report.comments[term] || "—"*/}</p>
-                    </div>
-                    <div>
-                        <div className="small text-secondary">Principal's / Dean's Comments</div>
-                        <p className="mb-0 text-break">{/*report.principalComments[term] || "—"*/}</p>
-                    </div>
-                </div>
-            ))}
+            {term && (
+                <Comment terms={terms} readOnly />
+            )}
 
             <div className="mb-4">
                 <h3 className="h5 fw-bold mb-1">
@@ -280,25 +187,9 @@ export const ReportReview = () => {
                 </h3>
             </div>
             
-            {["Term 1", "Term 2", "Term 3"].map(term => (
-                <div className="border rounded-3 p-3 mb-3" key={term}>
-                    <h4 className="h6 fw-bold">{term}</h4>
-                    <div className="row g-3">
-                        {[
-                            ["teacher1", "Form Teacher"],
-                            ["teacher2", "Second Form Teacher"],
-                            ["principal", "Principal"],
-                            ["dean", "Dean"],
-                        ].map(([field, label]) => (
-                            <ReviewValue
-                                key={field}
-                                label={label}
-                                //value={report.signatures[term][field]}
-                            />
-                        ))}
-                    </div>
-                </div>
-            ))}
+            {term && (
+                <Signature terms={terms} readOnly />
+            )}
 
             <div className="mb-4">
                 <h3 className="h5 fw-bold mb-1">
@@ -306,9 +197,8 @@ export const ReportReview = () => {
                     Additional Notes
                 </h3>
             </div>
-            <div className="border rounded-3 p-3 text-break">
-                {/*report.additionalNotes || */"No additional notes."}
-            </div>
+
+            <AdditionalNote readOnly />
         </div>
     )
 };

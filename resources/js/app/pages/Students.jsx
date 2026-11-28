@@ -65,7 +65,7 @@ export const Students = () => {
                 </div>
 
                 <Link
-                    to={routes.studentCrud.absolute(routes.studentCrud.information('new'))}
+                    to={routes.studentCrud.absolute().information('new')}
                     className="btn btn-primary d-inline-flex align-items-center gap-2 px-3"
                 >
                     <i className="bi bi-plus-lg" />

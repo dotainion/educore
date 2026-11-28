@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { NavNotification } from "../components/NavNotification";
 import { routes } from "../routes/Routes";
 import { useAuth } from "../providers/AuthProvider";
+import { NavProfile } from "../components/NavProfile";
 
 export const Layout = () => {
     const { user } = useAuth();
@@ -140,26 +141,9 @@ export const Layout = () => {
                             </div>
                         </div>
 
-                        <div className="d-flex align-items-center gap-2 gap-md-3">
+                        <div className="d-flex align-items-center gap-5">
                             <NavNotification />
-
-                            <div className="d-flex align-items-center gap-2">
-                                <div
-                                    className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-semibold flex-shrink-0"
-                                    style={{ width: "30px", height: "30px" }}
-                                >
-                                    {user.attributes.fullName[0]}
-                                </div>
-
-                                <div className="d-none d-md-block">
-                                    <div className="fw-semibold" style={{ fontSize: "0.8rem" }}>
-                                        Administrator
-                                    </div>
-                                    <div className="text-muted lh-1" style={{ fontSize: "0.7rem" }}>
-                                        School Admin
-                                    </div>
-                                </div>
-                            </div>
+                            <NavProfile />
                         </div>
                     </div>
                 </header>

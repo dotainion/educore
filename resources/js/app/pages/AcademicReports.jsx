@@ -1,15 +1,23 @@
 
 import { Link } from "react-router-dom";
 import { routes } from "../routes/Routes";
+import { ButtonCardList } from "../components/ButtonCardList";
 
 
 export const AcademicReports = () => {
     const reportOptions = [
         {
+            title: "Grade Entry",
+            description: "Enter, update, and manage student grades by class, group, or individual student throughout the academic term.",
+            icon: "bi-pencil-square",
+            route: routes.gradeEntry,
+            label: "Enter grades",
+            color: "warning",
+        },{
             title: "Create Progress Report",
             description: "Create and prepare academic progress reports to track student performance throughout the term.",
             icon: "bi-file-earmark-plus",
-            route: routes.progressReport.base,
+            route: routes.progressReport.absolute().workspace,
             label: "Create report",
             color: "primary",
         },{
@@ -26,11 +34,11 @@ export const AcademicReports = () => {
             route: routes.progressReportList,
             label: "View reports",
             color: "success",
-        }
+        },
     ];
 
     return (
-        <main className="container-fluid px-3 px-md-4 px-xl-5 py-4 py-lg-5">
+        <main className="container-fluid px-3 px-md-4 px-xl-5">
             {/* Page heading */}
             <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 mb-lg-5">
                 <div>
@@ -57,75 +65,8 @@ export const AcademicReports = () => {
                 </div>
             </div>
 
-            {/* Section heading */}
-            <div className="mb-3">
-                <h2 className="h6 fw-bold mb-1">Report management</h2>
-                <p className="text-body-secondary small mb-0">
-                    Select a section to continue.
-                </p>
-            </div>
-
             {/* Navigation cards */}
-            <div className="row g-3 g-lg-4">
-                {reportOptions.map((option) => (
-                    <div
-                        className="col-12 col-md-6 col-xl-4"
-                        key={option.route}
-                    >
-                        <Link
-                            to={option.route}
-                            className="card h-100 text-decoration-none text-reset shadow-sm"
-                            aria-label={`${option.label}: ${option.title}`}
-                        >
-                            <div className="card-body p-3 p-sm-4 d-flex flex-column">
-                                <div className="d-flex justify-content-between align-items-start mb-4">
-                                    <div
-                                        className={`rounded-3 bg-${option.color} bg-opacity-10 text-${option.color} d-flex align-items-center justify-content-center`}
-                                        style={{
-                                            width: "52px",
-                                            height: "52px",
-                                            flexShrink: 0,
-                                        }}
-                                    >
-                                        <i
-                                            className={`bi ${option.icon} fs-3`}
-                                            aria-hidden="true"
-                                        ></i>
-                                    </div>
-
-                                    <span className="text-body-secondary">
-                                        <i
-                                            className="bi bi-arrow-up-right fs-5"
-                                            aria-hidden="true"
-                                        ></i>
-                                    </span>
-                                </div>
-
-                                <h3 className="h5 fw-bold mb-2">
-                                    {option.title}
-                                </h3>
-
-                                <p className="text-body-secondary mb-4">
-                                    {option.description}
-                                </p>
-
-                                <div className="mt-auto pt-3 border-top d-flex align-items-center justify-content-between">
-                                    <span
-                                        className={`small fw-semibold text-${option.color}`}
-                                    >
-                                        {option.label}
-                                    </span>
-
-                                    <i
-                                        className={`bi bi-arrow-right text-${option.color}`}
-                                        aria-hidden="true"
-                                    ></i>
-                                </div>
-                            </div>
-                        </Link>
-                    </div>
-                ))}
-            </div>
+            <ButtonCardList options={reportOptions} />
 
             {/* Helpful note */}
             <div className="mt-4 mt-lg-5 p-3 p-md-4 rounded-3 border bg-body-tertiary">

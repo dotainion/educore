@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\ClassForm;
 use App\Models\Student;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -66,15 +67,19 @@ class StudentSeeder extends Seeder
 
     public function run(): void
     {
+        $classes = ClassForm::all();
+
         foreach ($this->students as $student) {
-            Student::updateOrCreate(
-                ['email' => $student['email']],
-                array_merge($student, [
-                    'studentId' => (string) Str::uuid(),
-                    'classId' => null,
-                    'addressId' => null,
-                ])
-            );
+            foreach ($classes as $class) {
+                Student::updateOrCreate(
+                    ['email' => $student['email']],
+                    array_merge($student, [
+                        'studentId' => (string) Str::uuid(),
+                        'classId' => $class->classId,
+                        'addressId' => null,
+                    ])
+                );
+            }
         }
     }
 }

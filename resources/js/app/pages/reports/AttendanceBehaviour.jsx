@@ -1,6 +1,63 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Behaviours } from "../../components/Behaviours";
+import { Form } from "../../widgets/Form";
+import { FormInput } from "../../widgets/FormInput";
+import { useProgressReport } from "../../providers/ProgressReportProvider";
+import { api } from "../../service/Api";
+
 export const AttendanceBehaviour = () => {
+    const { term, report } = useProgressReport();
+
+    const [behaviour, setBehaviour] = useState();
+    const [behaviours, setBehaviours] = useState([]);
+    const [attendance, setAttendance] = useState({});
+
+    const attendanceKeys = ['sessions', 'absent', 'late'];
+
+    const terms = useMemo(() => term ? [term] : [], [term]);
+
+    const payload = useCallback(() =>{
+        let loads = {
+            termId: term.id,
+            reportId: report.id
+        };
+        
+        const inputContainer = document.querySelector(`[aria-label="${term.attributes.value}"]`);
+        attendanceKeys.forEach((s)=>{
+            const input = inputContainer.querySelector(`[name=${s}]`);
+            loads[s] = input.value;
+        });
+
+        const selectContainer = document.querySelector(`[data-option-label="${term.attributes.value}"]`);
+        behaviours.forEach((b)=>{
+            const select = selectContainer.querySelector(`[name=${b.name}]`);
+            loads[b.name] = select.value;
+        });
+
+        return loads;
+    }, [term, behaviours, report]);
+
+    useEffect(()=>{
+        if(!term || !report) return;
+        api.get('/report/behaviour/find', {
+            params: {
+                reportId: report.id,
+                termId: term.id,
+            }
+        }).then((response)=>{
+            setBehaviour(response.data.behaviour);
+        }).catch((error)=>{
+            console.log(error)
+        });
+    }, [report, term]);
+
     return (
-        <div>
+        <Form
+            data={behaviour}
+            payload={payload}
+            action="/report/behaviour/set"
+            method="POST"
+        >
             <div className="mb-4">
                 <h3 className="h5 fw-bold mb-1">
                     <i className="bi bi-calendar-check text-primary me-2"></i>
@@ -10,7 +67,7 @@ export const AttendanceBehaviour = () => {
             </div>
 
             <div className="table-responsive mb-5">
-                <table className="table table-bordered align-middle">
+                <table className="table table-bordered">
                     <thead className="table-light">
                         <tr>
                             <th>Term</th>
@@ -20,25 +77,24 @@ export const AttendanceBehaviour = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {["Term 1", "Term 2", "Term 3"].map(term => (
-                            <tr key={term}>
-                                <th>{term}</th>
-                                {["sessions", "absent", "late"].map(field => (
+                        {term && (
+                            <tr aria-label={term.attributes.value}>
+                                <th>{term.attributes.label}</th>
+                                {attendanceKeys.map(field => (
                                     <td key={field}>
-                                        <input
+                                        <FormInput
+                                            name={field}
                                             type="number"
                                             min="0"
                                             className="form-control"
-                                            aria-label={`${term} ${field}`}
-                                            //value={attendance[term][field]}
-                                            onChange={event =>{
-                                                //updateAttendance(term, field, event.target.value)
-                                            }}
+                                            ariaLabel={`${term.attributes.value} ${field}`}
+                                            defaultValue={attendance?.[term.id]?.[field] || ''}
+                                            onChange={event =>{}}
                                         />
                                     </td>
                                 ))}
                             </tr>
-                        ))}
+                        )}
                     </tbody>
                 </table>
             </div>
@@ -51,52 +107,13 @@ export const AttendanceBehaviour = () => {
                 <p className="text-secondary small mb-0">Select a rating for each behaviour in every term. Leave fields blank when not assessed.</p>
             </div>
 
-            {["Term 1", "Term 2", "Term 3"].map(term => (
-                <div className="border rounded-3 p-3 mb-3" key={term}>
-                    <h4 className="h6 fw-bold mb-3">{term}</h4>
-
-                    <div className="row g-3">
-                        {[
-                            "Attitude to Authority",
-                            "Responsibility",
-                            "Co-operation",
-                            "Attitude to Correction",
-                            "Leadership",
-                            "Deportment",
-                            "Sociability",
-                            "Initiative",
-                            "Conflict Management",
-                            "Application",
-                        ].map(behaviour => (
-                            <div className="col-md-6" key={behaviour}>
-                                <div>
-                                    <label className="form-label fw-semibold">{behaviour}</label>
-                                    <select
-                                        className="form-select"
-                                        //value={profiles[term][behaviour] || ""}
-                                        onChange={event =>{
-                                            //updateProfile(term, behaviour, event.target.value)
-                                        }}
-                                    >
-                                        <option value="">Not assessed</option>
-                                        {[
-                                            "Outstanding",
-                                            "Very Good",
-                                            "Good",
-                                            "Satisfactory",
-                                            "Needs Improvement",
-                                        ].map(option => (
-                                            <option key={option} value={option}>
-                                                {option}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            ))}
-        </div>
+            {term && (
+                <Behaviours
+                    terms={terms}
+                    behaviourCallback={setBehaviours}
+                    attendanceCallback={setAttendance}
+                />
+            )}
+        </Form>
     )
 };

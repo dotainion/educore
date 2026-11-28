@@ -18,8 +18,11 @@ class StudentController extends Controller implements IController
             createRule: $rule->createRules(),
             updateRule: $rule->updateRules(),
             findRule: [
-                //'studentId' => [],
-                //'classId' => [],
+                'studentId' => [],
+                'classId' => [],
+                'firstName' => [],
+                'middleName' => [],
+                'lastName' => [],
             ],
             listRule: self::SAME_AS_FIND_RULE,
             searchRule: self::SAME_AS_FIND_RULE

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "./Form";
 
-export const InputWrapper = ({ label, type, name, value, defaultValue, required, onChange, className, parentClassName, children }) => {
+export const InputWrapper = ({ label, type, name, min, max, ariaLabel, value, defaultValue, required, onChange, style, className, parentClassName, children }) => {
     const { error, loading, data } = useForm();
 
     const [message, setMessage] = useState('');
@@ -48,19 +48,25 @@ export const InputWrapper = ({ label, type, name, value, defaultValue, required,
 
     return(
         <div className={parentClassName}>
-            <label className="form-label">
-                {label}
-                {required && <span className="text-danger">*</span>}
-            </label>
+            {label && (
+                <label className="form-label">
+                    {label}
+                    {required && <span className="text-danger">*</span>}
+                </label>
+            )}
             {children({
                 ref: inputRef,
                 type: type,
                 name: name,
                 value: value,
+                min: min,
+                max: max,
                 defaultValue: defaultValue,
                 required: required,
+                style: style,
                 className: `${className || ''} ${message ? 'is-invalid' : ''}`,
-                onChange: change
+                onChange: change,
+                'aria-label': ariaLabel,
             })}
             {message && (
                 <span className="invalid-feedback">{message}</span>

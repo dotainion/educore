@@ -22,7 +22,6 @@ class UserResource extends JsonResource
                 'fullName' => trim("{$this->firstName} {$this->lastName}"),
                 'email' => $this->email,
                 'gender' => $this->gender,
-                'contact' => $this->contact,
                 'dob' => $this->dob,
                 'status' => $this->status,
                 'createdAt' => $this->created_at,

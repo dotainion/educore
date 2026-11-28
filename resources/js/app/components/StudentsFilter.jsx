@@ -4,61 +4,98 @@ import { Dropdown } from '../widgets/Dropdown';
 import { AcademicYear } from './AcademicYear';
 import { api } from '../service/Api';
 
-export const StudentsFilter = ({ onChange }) => {
+export const StudentsFilter = ({ onChange, className }) => {
     const [forms, setForms] = useState([]);
-    const [students, setStudents] = useState([]);
     const [searchType, setSearchType] = useState('name');
     const [name, setName] = useState('');
-    const [academicYearId, setAcademicYearId] = useState('');
+    const [academicYear, setAcademicYear] = useState('');
     const [classId, setClassId] = useState('');
-    const [studentId, setStudentId] = useState('');
-    const [classLoading, setClassLoading] = useState(false);
     const [studentLoading, setStudentLoading] = useState(false);
 
     const timeoutRef = useRef();
+    const payloadRef = useRef({
+        firstName: name,
+        lastName: name,
+        classId,
+        academicYear,
+    });
+
+    const payload = (args=null) =>{
+        if(args === null){
+            return {
+                ...payloadRef.current,
+                firstName: payloadRef.current.firstName,
+                lastName: payloadRef.current.lastName,
+            }
+        }
+        let tempPayload = payloadRef.current;
+
+        args.forEach((arg)=>{
+            const key = Object.keys(arg).find((a)=>a !== 'fx');
+            const fx = Object.keys(arg).find((a)=>a === 'fx');
+
+            tempPayload[key] = arg[key];
+            if(fx) arg[fx](arg[key]);
+        });
+
+        return payloadRef.current = tempPayload;
+    }
 
     const typeChange = (type) => {
         setSearchType(type);
-        setName('');
-        setAcademicYearId('');
-        setClassId('');
-        setStudentId('');
+        payload([
+            {firstName: '' },
+            {lastName: '', fx: setName},
+            {classId: '', fx: setClassId},
+            {academicYear: '', fx: setAcademicYear},
+        ]);
     };
 
     const yearChange = (value) => {
-        fetchClass({academicYear: value})
-        setAcademicYearId(value);
-        setClassId('');
-        setStudentId('');
+        fetchClass({academicYear: value});
+        payload([
+            {classId: '', fx: setClassId},
+            {academicYear: value, fx: setAcademicYear}
+        ]);
+
+        if(!classId) return;
+
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = setTimeout(() => {
+            fetchStudents();
+        }, 500);
     };
 
     const formChange = (value) => {
-        fetchStudents({form: value});
-        setClassId(value);
-        setStudentId('');
+        fetchStudents();
+        payload([{classId: value, fx: setClassId}]);
     };
 
     const search = (value) => {
-        setName(value);
+        payload([
+            {firstName: value},
+            {lastName: value, fx: setName}
+        ]);
         clearTimeout(timeoutRef.current);
         timeoutRef.current = setTimeout(() => {
-            fetchStudents({firstName: value});
+            fetchStudents();
         }, 500);
     };
 
     const fetchClass = (data=null) =>{
-        setClassLoading(true);
         api.get('/class/list', {params: data}).then((response)=>{
             setForms(response.data.classForms);
         }).catch((error)=>{
             console.log(error);
-        }).finally(()=>setClassLoading(false));
+        });
     }
 
-    const fetchStudents = (data=null) =>{
+    const fetchStudents = () =>{
         setStudentLoading(true);
-        api.get('/student/list', {params: data}).then((response)=>{
-            setStudents(response.data.students);
+        api.get('/student/search', {
+            params: payload()
+        }).then((response)=>{
+            onChange?.(response.data.students);
         }).catch((error)=>{
             console.log(error);
         }).finally(()=>setStudentLoading(false));
@@ -69,10 +106,9 @@ export const StudentsFilter = ({ onChange }) => {
     }, []);
 
     return (
-        <div className="">
-
+        <div className={className}>
             <div className="d-flex align-items-center gap-3 mb-4">
-                <div className="rounded-3 bg-primary bg-opacity-10 p-3">
+                <div className="rounded-3 bg-primary bg-opacity-10 p-2">
                     <i className="bi bi-search text-primary fs-5"></i>
                 </div>
                 <div>
@@ -81,25 +117,25 @@ export const StudentsFilter = ({ onChange }) => {
                 </div>
             </div>
 
-            <div className="mb-4">
-                <label className="form-label fw-semibold small">Search by</label>
+            <div className="mb-3">
+                <label className="form-label fw-semibold small mb-1">Search by</label>
                 <div className="d-flex flex-wrap gap-2">
                     {[
                         { value: 'name', label: 'Student Name', icon: 'bi-person' },
                         { value: 'form', label: 'Form', icon: 'bi-people' },
-                        { value: 'academicYear', label: 'Academic Year', icon: 'bi-calendar3' }
+                        { value: 'academicYear', label: 'Academic Year', icon: 'bi-calendar3' },
                     ].map(option => (
                         <button
                             key={option.value}
                             type="button"
                             onClick={() => typeChange(option.value)}
-                            className={`btn btn-sm rounded-3 px-3 ${
+                            className={`btn btn-sm rounded-3 px-2 d-flex align-items-center gap-1 ${
                                 searchType === option.value
                                     ? 'btn-primary'
                                     : 'btn-outline-secondary'
                             }`}
                         >
-                            <i className={`bi ${option.icon} me-2`}></i>
+                            <i className={`bi ${option.icon}`}></i>
                             {option.label}
                         </button>
                     ))}
@@ -108,18 +144,13 @@ export const StudentsFilter = ({ onChange }) => {
 
             {/* Dynamic search fields */}
             <div className="row g-3 align-items-end">
-
                 {searchType === 'name' && (
                     <div className="col-12">
-                        <label className="form-label fw-medium">
-                            Student Name
-                        </label>
-
+                        <label className="form-label fw-medium small mb-1">Student Name</label>
                         <div className="input-group">
                             <span className="input-group-text bg-body-tertiary">
                                 <i className="bi bi-person text-secondary"></i>
                             </span>
-
                             <input
                                 type="search"
                                 className="form-control"
@@ -131,85 +162,36 @@ export const StudentsFilter = ({ onChange }) => {
                     </div>
                 )}
 
-                {searchType === 'form' && (
-                    <>
-                        <div className="col-md-6">
-                            <label className="form-label fw-medium">
-                                Select Form
-                            </label>
+                {['form', 'academicYear'].includes(searchType) && (
+                    <div className="col-12 col-sm-6 col-md-4">
+                        <label className="form-label fw-medium small mb-1">Select Form</label>
+                        <div className="input-group flex-nowrap">
+                            <span className="input-group-text bg-body">
+                                <i className="bi bi-people"></i>
+                            </span>
                             <Dropdown
-                                className="form-control"
+                                parentClassName="w-100"
+                                className="form-control rounded-start-0 w-100"
                                 placeholder="Choose a class"
                                 as="select"
                                 value={classId}
-                                loading={classLoading}
+                                loading={studentLoading}
                                 onChange={e => formChange(e.value)}
                                 options={forms.map((a)=>({label: a.attributes.name, value: a.id}))}
                             />
                         </div>
-
-                        <div className="col-md-6">
-                            <label className="form-label fw-medium">
-                                Student
-                            </label>
-                            <Dropdown
-                                className="form-control"
-                                placeholder="Choose a student"
-                                as="select"
-                                value={studentId}
-                                disabled={!classId}
-                                loading={studentLoading}
-                                onChange={e => setStudentId(e.value)}
-                                options={students.map((a)=>({label: a.attributes.fullName, value: a.id}))}
-                            />
-                        </div>
-                    </>
+                    </div>
                 )}
 
                 {searchType === 'academicYear' && (
-                    <>
-                        <div className="col-md-4">
-                            <label className="form-label fw-medium">
-                                Academic Year
-                            </label>
-                            <AcademicYear
-                                value={academicYearId}
-                                onChange={(option) => yearChange(option.value)}
-                            />
-                        </div>
-
-                        <div className="col-md-4">
-                            <label className="form-label fw-medium">
-                                Form
-                            </label>
-                            <Dropdown
-                                className="form-control"
-                                placeholder="Choose a class"
-                                as="select"
-                                value={classId}
-                                disabled={!academicYearId}
-                                loading={classLoading}
-                                onChange={e => formChange(e.value)}
-                                options={forms.map((a)=>({label: a.attributes.name, value: a.id}))}
-                            />
-                        </div>
-
-                        <div className="col-md-4">
-                            <label className="form-label fw-medium">
-                                Student
-                            </label>
-                            <Dropdown
-                                className="form-control"
-                                placeholder="Choose a student"
-                                as="select"
-                                value={studentId}
-                                disabled={!classId}
-                                loading={studentLoading}
-                                onChange={e => setStudentId(e.value)}
-                                options={students.map((a)=>({label: a.attributes.fullName, value: a.id}))}
-                            />
-                        </div>
-                    </>
+                    <div className="col-12 col-sm-6 col-md-4">
+                        <label className="form-label fw-medium small mb-1">Academic Year</label>
+                        <AcademicYear
+                            parentClassName="w-100"
+                            value={academicYear}
+                            onChange={(option) => yearChange(option.value)}
+                        />
+                    </div>
                 )}
             </div>
         </div>

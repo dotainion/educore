@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\EmergencyContact;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -15,7 +14,7 @@ class Student extends Model
     protected $guarded = [];
     protected $guard_name = 'sanctum';
 
-    protected $with = [];
+    protected $with = ['class'];
 
     protected $fillable = [
         'studentId',
@@ -58,5 +57,9 @@ class Student extends Model
             'studentId',
             'classId'
         ];
+    }
+
+    public function class(){
+        return $this->hasOne(ClassForm::class, 'classId', 'classId');
     }
 }

@@ -1,5 +1,18 @@
-const nestedRoutes = (key) => ({
-    absolute: (path) => routes[key].base.replace('*', path)
+const nestedRoutes = (pathname) => ({
+    absolute: () => {
+        //declaring absolute there removes it from the object
+        const { absolute, ...nested } = routes[pathname];
+        const prefix = nested.base.replace('*', '');
+
+        return Object.fromEntries(
+            Object.entries(nested).map(([key, value]) => [
+                    key,
+                    typeof value === 'function'
+                        ? (...args) => prefix + value(...args)
+                        : prefix + value
+                ])
+        );
+    }
 });
 
 export const routes = {
@@ -8,14 +21,18 @@ export const routes = {
     signOut: '/logout',
     recovery: '/recovery',
     signUp: '/register',
+    gradeEntry: '/grade/entry',
     progressReport: {
         base: '/progress/report/*',
+        workspace: 'workspace',
         studentDetails: 'student/details',
-        attendanceBehaviour: 'attendance/behaviour',
-        academicResults: 'academic/results',
-        performanceComments: 'performance/comments',
-        approvalReview: 'approval/review',
-        finalReview: 'final/review',
+        chooseTerm: 'choose/term',
+        startReport: 'start/a/report',
+        attendanceBehaviour: (reportId=':reportId') => `attendance/behaviour/${reportId}`,
+        academicResults: (reportId=':reportId') => `academic/results/${reportId}`,
+        performanceComments: (reportId=':reportId') => `performance/comments/${reportId}`,
+        approvalReview: (reportId=':reportId') => `approval/review/${reportId}`,
+        finalReview: (reportId=':reportId') => `final/review/${reportId}`,
         ...nestedRoutes('progressReport')
     },
     viewProgressReport: '/view/progress/report',

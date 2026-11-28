@@ -9,6 +9,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Exception;
 
 abstract class Controller extends RoleAndPermissionHelper
@@ -57,7 +60,7 @@ abstract class Controller extends RoleAndPermissionHelper
     }
 
     private function limit(){
-        return (int)env('APP_PAGINATION_LIMIT', 20);
+        return (int) request()->input('limit', env('APP_PAGINATION_LIMIT', 20));
     }
 
     protected function validateData(Request $request, array|string $rules){
@@ -182,9 +185,6 @@ abstract class Controller extends RoleAndPermissionHelper
             $model = $this->model::findOrFail($id);
         }else{
             $values = $request->validate($this->findRule);
-            if(count($values) > 1){
-                throw new Exception('find method in controller only allow 1 attribute in request at a time.');
-            }
             $model = $this->model::where($values)->firstOrFail();
         }
 
@@ -223,6 +223,7 @@ abstract class Controller extends RoleAndPermissionHelper
         ]);
     }
 
+    
     public function search(Request $request)
     {
         $this->assertCrud('SEARCH');
@@ -230,24 +231,163 @@ abstract class Controller extends RoleAndPermissionHelper
         $filters = $request->validate($this->searchQueryRules());
         $query = $this->model::query();
 
-        $query->where(function ($q) use ($filters) {
+        $hasNames = Schema::hasColumns((new $this->model)->getTable(), [
+            'firstName',
+            'lastName'
+        ]);
+
+        $query->where(function ($q) use ($filters, $hasNames) {
             foreach ($filters as $field => $value) {
                 if ($value === null || $value === '') {
                     continue;
                 }
+
+                if (in_array($field, ['firstName', 'lastName']) && $hasNames) {
+                    $q->orWhereRaw(
+                        "CONCAT_WS(' ', firstName, lastName) LIKE ?",
+                        ["%{$value}%"]
+                    );
+
+                    continue;
+                }
+
                 if (is_array($value)) {
                     foreach ($value as $val) {
                         if (!empty($val)) {
                             $q->orWhere($field, 'LIKE', "%{$val}%");
                         }
                     }
+
                     continue;
                 }
+
                 $q->orWhere($field, 'LIKE', "%{$value}%");
             }
         });
 
         $models = $query->latest()->paginate($this->limit());
+
+        return $this->response->success([
+            $this->pluralModelName => $this->resourceCollection($models)
+        ]);
+    }
+    
+    public function set(Request $request)
+    {
+        $primaryKey = $this->model()->getKeyName();
+
+        if ($request->filled($primaryKey)) {
+            return $this->update($request);
+        }
+
+        return $this->create($request);
+    }
+
+    public function upsert(Request $request)
+    {
+        /**
+         * this will check each attributes and if its an array it will try to build 
+         * the modal with it by using the attributes outside of its array content if
+         * its not available within
+         * eg: {
+                termId: 1,
+                academicYear: "2025-2026",
+                subjectId: "subject-uuid",
+                grades: [
+                    { studentId: "student-1", grade: 85 },
+                    { studentId: "student-2", grade: 72 }
+                ]
+            }
+         * it will become: [{
+                    termId: 1,
+                    academicYear: "2025-2026",
+                    subjectId: "subject-uuid",
+                    studentId: "student-1",
+                    grade: 85
+                },{
+                    termId: 1,
+                    academicYear: "2025-2026",
+                    subjectId: "subject-uuid",
+                    studentId: "student-2",
+                    grade: 72
+                }
+         * ]
+         */
+        $models = DB::transaction(function () use ($request) {
+
+            $primaryKey = $this->model()->getKeyName();
+
+            // Find all array properties that contain records.
+            $collections = [];
+
+            foreach ($request->all() as $key => $value) {
+                if (is_array($value)) {
+                    $collections[$key] = $value;
+                }
+            }
+
+            if (empty($collections)) {
+                throw new Exception('No records provided for upsert.');
+            }
+
+            // Shared attributes outside the collections.
+            $shared = $request->except(array_keys($collections));
+
+            $savedModels = [];
+
+            foreach ($collections as $collection) {
+
+                foreach ($collection as $item) {
+
+                    if (!is_array($item)) {
+                        throw new Exception('Invalid record provided.');
+                    }
+
+                    // Merge shared attributes with individual attributes.
+                    // Individual attributes take precedence.
+                    $data = array_replace($shared, $item);
+
+                    // Determine whether this is a create or update.
+                    $id = $data[$primaryKey] ?? null;
+                    $isUpdate = $id !== null && $id !== '';
+
+                    $this->assertCrud($isUpdate ? 'UPDATE' : 'CREATE');
+
+                    // Select the appropriate validation rules.
+                    $rules = $isUpdate
+                        ? $this->updateRule
+                        : $this->createRule;
+
+                    if (!is_array($rules)) {
+                        throw new Exception(
+                            'Upsert requires array-based create and update rules.'
+                        );
+                    }
+
+                    // Validate this individual record.
+                    $values = Validator::make($data, $rules)->validate();
+
+                    if ($isUpdate) {
+
+                        $model = $this->model::findOrFail($id);
+
+                        $this->updatingIntercepter($values, $model);
+
+                        $model->update($values);
+
+                    } else {
+
+                        $this->creatingIntercepter($values);
+
+                        $model = $this->model::create($values);
+                    }
+
+                    $savedModels[] = $model;
+                }
+            }
+
+            return $savedModels;
+        });
 
         return $this->response->success([
             $this->pluralModelName => $this->resourceCollection($models)

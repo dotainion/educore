@@ -6,16 +6,19 @@ const Context = createContext();
 
 export const useForm = () => useContext(Context);
 
-export const Form = ({ data: record, params, action, method, className, casts, onSuccess, onChange, children }) => {
+export const Form = ({ data: record, params, payload, action, method, className, casts, onSuccess, onChange, children }) => {
     const { toast } = useToast();
 
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
 
-    const submit = async (e) => {
-        e.preventDefault();
-
-        setError(null);
+    const getPayload = (e) =>{
+        if(payload){
+            if(typeof payload !== 'function'){
+                console.error('Form payload must be a callback function.');
+            }
+            return payload();
+        }
 
         const data = new FormData(e.target);
 
@@ -39,7 +42,16 @@ export const Form = ({ data: record, params, action, method, className, casts, o
                 }
             }
         }
+        return data;
+    }
 
+    const submit = async (e) => {
+        e.preventDefault();
+
+        setError(null);
+
+        const data = getPayload(e);
+        
         try {
             setLoading(true);
             onChange?.(e, data, null, 'LOADING');

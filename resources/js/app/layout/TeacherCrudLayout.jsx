@@ -1,8 +1,8 @@
 import { Outlet, useParams } from "react-router-dom";
 import { HorizontalWizard } from "../components/HorizontalWizard"
 import { routes } from "../routes/Routes";
-import { PageNavigationWrapper } from "../components/PageNavigationWrapper";
 import { StudentCrudSidebar } from "../components/StudentCrudSidebar";
+import { PageNavigation } from "../components/PageNavigation";
 
 export const TeacherCrudLayout = () =>{
 
@@ -10,32 +10,32 @@ export const TeacherCrudLayout = () =>{
 
     const sections = [
         {
-            route: routes.editTeacher.information(params.teacherId),
+            route: routes.teacherCrud.information(params.teacherId),
             title: "Teacher Information",
             description: "Personal and contact information",
             icon: "bi-person-vcard",
         },{
-            route: routes.editTeacher.employment(params.teacherId),
+            route: routes.teacherCrud.employment(params.teacherId),
             title: "Teacher Address",
             description: "Residential and mailing address",
             icon: "bi-geo-alt",
         },{
-            route: routes.editTeacher.assignClasses(params.teacherId),
+            route: routes.teacherCrud.assignClasses(params.teacherId),
             title: "Assign Classes",
             description: "Manage assigned classes",
             icon: "bi-easel2",
         },{
-            route: routes.editTeacher.assignSubjects(params.teacherId),
+            route: routes.teacherCrud.assignSubjects(params.teacherId),
             title: "Assign Subjects",
             description: "Manage teaching subjects",
             icon: "bi-journal-bookmark",
         },{
-            route: routes.editTeacher.documents(params.teacherId),
+            route: routes.teacherCrud.documents(params.teacherId),
             title: "Documents",
             description: "Teacher documents and records",
             icon: "bi-folder2-open",
         },{
-            route: routes.editTeacher.additionalInformation(params.teacherId),
+            route: routes.teacherCrud.additionalInformation(params.teacherId),
             title: "Additional Information",
             description: "Qualifications and other details",
             icon: "bi-card-text",
@@ -61,7 +61,7 @@ export const TeacherCrudLayout = () =>{
 
                     <HorizontalWizard
                         steps={sections}
-                        routesObjects={routes.studentCrud}
+                        routesObjects={routes.teacherCrud}
                     />
 
                     <div className="col-12 col-xl-8">
@@ -70,9 +70,9 @@ export const TeacherCrudLayout = () =>{
                     
                     <StudentCrudSidebar />                    
 
-                    <PageNavigationWrapper
-                        routesObjects={routes.studentCrud}
-                        firstPath={routes.studentCrud.information()}
+                    <PageNavigation
+                        routesObjects={routes.teacherCrud}
+                        firstPath={routes.teacherCrud.information()}
                     />
 
                     <div className="d-flex flex-wrap justify-content-between gap-2 mt-3 px-1">

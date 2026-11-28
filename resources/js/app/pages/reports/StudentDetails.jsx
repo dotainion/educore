@@ -1,117 +1,86 @@
-import { useEffect, useState } from "react";
-import { api } from "../../service/Api";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { StudentsFilter } from "../../components/StudentsFilter";
+import { useProgressReport } from "../../providers/ProgressReportProvider";
+import { routes } from "../../routes/Routes";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "../../providers/ToastProvider";
 
 export const StudentDetails = () => {
-    const [student, setStudent] = useState(null);
+    const { toast } = useToast();
+    const { store } = useProgressReport();
+
     const [students, setStudents] = useState([]);
 
-    const updateStudent = (field, value) => {
-        setStudent(prevStudent => ({
-            ...prevStudent,
-            [field]: value,
-        }));
-    }
+    const navigate = useNavigate();
 
-    const onStudentSelect = (studentId) => {
-        
+    const onSelected = (student) => {
+        setStudents((prevs)=>prevs.map((p)=>{
+            if(p.id !== student.id) return p;
+            return {...p, checked: !student.checked}
+        }));
     };
 
-    useEffect(() => {
-        api.get('/students').then((response) => {
-            console.log(response.data.students);
-            setStudents(response.data.students);
-        }).catch((error) => {
-            console.error('Error fetching students:', error);
-        })
-    }, [])
+    const onStudentChange = (kids) =>{
+        setStudents(kids.map((kid)=>({
+            ...kid,
+            checked: true
+        })));
+    }
+
+    const submit = useCallback(()=>{
+        if(!students.length){
+            return toast.warning('Must select at least one student.');
+        }
+        navigate(routes.progressReport.absolute().chooseTerm);
+    }, [students, toast, routes]);
+
+    useEffect(()=>{
+        store.students(students);
+    }, [students]);
+
+    useLayoutEffect(()=>{
+        window.hasNavError = () => true;
+
+        const continueBtn = document.querySelector('[data-continue=continue]');
+        continueBtn.addEventListener('click', submit);
+
+        return () => {
+            window.hasNavError = () => false;
+            continueBtn.removeEventListener('click', submit);
+        }
+    }, [submit]);
 
     return (
         <div>
-            <div className="mb-4">
-                <h3 className="h5 fw-bold mb-1">
-                    <i className="bi bi-person-vcard text-primary me-2"></i>
-                    Student Information
-                </h3>
-                <p className="text-secondary small mb-0">Choose a student from the mock register or enter the details manually.</p>
-            </div>
+            <StudentsFilter className="mb-3" onChange={onStudentChange} />
 
-            <div className="alert alert-light border d-flex gap-2 align-items-start">
-                <i className="bi bi-info-circle text-primary fs-5"></i>
-                <div className="small">
-                    The student register below is sample data. It can be replaced
-                    with your students API later.
-                </div>
-            </div>
+            {students.map((student, index) => (
+                <div className="list-group-item py-2" key={student.id}>
+                    <div className="row align-items-center g-3">
+                        <div className="d-flex align-items-center gap-3">
+                            <input
+                                type="checkbox"
+                                className="pointer"
+                                style={{ width: 20, height: 20 }}
+                                checked={student.checked}
+                                onChange={e => onSelected(student)}
+                            />
 
-            <div className="row g-3">
-                <StudentsFilter />
+                            <div
+                                className="rounded-circle bg-white d-flex align-items-center justify-content-center flex-shrink-0"
+                                style={{ width: 38, height: 38 }}
+                            >
+                                <span className="fw-semibold text-secondary">{index + 1}</span>
+                            </div>
 
-                <div className="col-sm-6 col-lg-3">
-                    <div>
-                        <label className="form-label fw-semibold">Form / Class</label>
-                        <input
-                            type="number"
-                            min="1"
-                            className="form-control"
-                            placeholder="class/form"
-                            //value={student.numberInForm}
-                            onChange={event => updateStudent("form", event.target.value)}
-                        />
-                    </div>
-                </div>
-
-                <div className="col-md-6">
-                    <div>
-                        <label className="form-label fw-semibold">Academic Year</label>
-                        <select
-                            className="form-select"
-                            //value={student.academicYear}
-                            onChange={event => updateStudent("academicYear", event.target.value)}
-                        >
-                            {[].map(year => (
-                                <option key={year} value={year}>{year}</option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-
-                <div className="col-md-6">
-                    <div>
-                        <label className="form-label fw-semibold">School Term Period</label>
-                        <select
-                            className="form-select"
-                            //value={student.term}
-                            onChange={event => updateStudent("term", event.target.value)}
-                        >
-                            {[].map(term => (
-                                <option key={term} value={term.toUpperCase()}>
-                                    {term}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            {student && (
-                <div className="rounded-3 border bg-light p-3 mt-4">
-                    <div className="d-flex align-items-center gap-3">
-                        <div className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: "44px", height: "44px" }}>
-                            <i className="bi bi-person fs-5"></i>
-                        </div>
-                        <div>
-                            <div className="fw-semibold">{student.attributes.fullName}</div>
-                            <div className="small text-secondary">
-                                Student ID: 
+                            <div className="min-width-0">
+                                <div className="fw-semibold text-truncate">{student.attributes.fullName}</div>
+                                <small className="text-muted">{student.attributes.gender}</small>
                             </div>
                         </div>
-                        <span className="badge text-bg-primary ms-auto">
-                            selectedStudent.classId
-                        </span>
                     </div>
                 </div>
-            )}
+            ))}
         </div>
     );
 };

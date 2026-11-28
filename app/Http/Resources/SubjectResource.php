@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,7 +18,7 @@ class SubjectResource extends JsonResource
             'attributes' => [
                 'code' => $this->code,
                 'name' => $this->name,
-                'category' => $this->category,
+                'category' => Str::upper($this->category),
                 'description' => $this->description,
                 'status' => $this->status,
                 'createdAt' => $this->created_at,

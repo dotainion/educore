@@ -43,9 +43,9 @@ class StudentResource extends JsonResource
                 'notes' => $this->notes,
                 'status' => $this->status,
                 'dob' => $this->dob,
+                'class' => new ClassFormResource($this->whenLoaded('class')),
                 'createdAt' => $this->created_at,
                 'updatedAt' => $this->updated_at,
-
                 'photo' => null
             ]
         ];

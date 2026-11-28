@@ -32,6 +32,8 @@ class RouteServiceProvider extends ServiceProvider
                     Route::post('/create', [$controller, 'create']);
                     Route::patch('/update', [$controller, 'update']);
                     Route::delete('/delete', [$controller, 'delete']);
+                    Route::post('/upsert', [$controller, 'upsert']);
+                    Route::post('/set', [$controller, 'set']);
                     Route::get('/find', [$controller, 'find']);
                     Route::get('/list', [$controller, 'list']);
                     Route::get('/search', [$controller, 'search']);
