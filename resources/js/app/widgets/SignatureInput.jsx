@@ -14,7 +14,6 @@ export const SignatureInput = ({ value = null, onChange = () => {} }) => {
     // Synchronize signature received from the parent/database
     useEffect(() => {
         setSignature(value);
-
         if (value) {
             setMode('upload');
         }

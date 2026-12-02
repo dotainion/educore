@@ -20,7 +20,8 @@ class DatabaseSeeder extends Seeder
         StudentSeeder::class,
         SubjectSeeder::class,
         GradeSeeder::class,
-        ReportSeeder::class
+        ReportSeeder::class,
+        UserSeeder::class,
     ];
 
     private function seeders(): array{
@@ -35,8 +36,12 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        $this->command->info('Starting to seed records.');
+        
         DB::transaction(function(){
             $this->call($this->seeders());
         });
+
+        $this->command->info('All Seeder seeded successfully.');
     }
 }

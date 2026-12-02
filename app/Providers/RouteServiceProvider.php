@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Helpers\RoleAndPermissionHelper;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
 
@@ -12,7 +11,7 @@ class RouteServiceProvider extends ServiceProvider
 
     ];
 
-    public function path($name){
+    public function path(string $name){
         return base_path("routes/{$name}.php");
     }
 
@@ -44,8 +43,6 @@ class RouteServiceProvider extends ServiceProvider
             foreach(self::API_FILE_NAMES as $name){
                 Route::middleware('api')->group($this->path($name));
             }
-        });
-        
-        request()->attributes->set('module', new RoleAndPermissionHelper());
+        });        
     }
 }

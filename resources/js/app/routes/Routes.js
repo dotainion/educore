@@ -1,5 +1,8 @@
 const nestedRoutes = (pathname) => ({
     absolute: () => {
+        if(!routes[pathname]){
+            return console.error(`"${pathname}" not found in routes.`);
+        }
         //declaring absolute there removes it from the object
         const { absolute, ...nested } = routes[pathname];
         const prefix = nested.base.replace('*', '');
@@ -92,5 +95,24 @@ export const routes = {
     reportsAnalytics: '/reports/&/analytics',
     dashboard: '/dashboard',
     notifications: '/notifications',
-    settings: '/settings',
+    settings: {
+        base: '/settings/*',
+        navigation: 'navigation',
+        account: 'account',
+        profile: 'profile',
+        grading: 'grading',
+        signature: 'signature',
+        security: 'security',
+        notification: 'notifications',
+        appearance: 'appearance',
+        preference: 'preference',
+        ...nestedRoutes('settings')
+    },
+    accessControl: {
+        base: '/access/control/*',
+        users: 'users',
+        roles: (userId=':userId') => `user/roles/${userId}`,
+        assign: (userId=':userId', roleId=':roleId') => `assign/role/${userId}/${roleId}`,
+        ...nestedRoutes('accessControl')
+    }
 }

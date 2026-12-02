@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Helpers\RoleAndPermissionHelper;
+use App\Support\AccessControl;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Exception;
 
-abstract class Controller extends RoleAndPermissionHelper
+abstract class Controller extends AccessControl
 {
     use AuthorizesRequests, ControllerIntercepter, RuleControlController;
 

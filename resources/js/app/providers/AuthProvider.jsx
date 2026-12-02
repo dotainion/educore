@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "../service/Api";
 import { AuthLoading } from "../components/AuthLoading";
 import { token } from "../utils/Token";
@@ -29,6 +29,7 @@ export const AuthProvider = ({ children }) => {
 
     const values = {
         user,
+        setUser,
         loading,
         requireSignIn,
         requireSignOut,
@@ -36,7 +37,6 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         api.get('/session').then((response) => {
-            console.log(response.data);
             setUser(response.data.user);
         }).catch(() => {
 

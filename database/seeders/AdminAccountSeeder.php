@@ -7,21 +7,20 @@ use App\Models\Role;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
+use App\Support\AccessControl;
 
 class AdminAccountSeeder extends Seeder
 {
     public function run(): void
     {
-        $role = Role::firstOrCreate([
-            'name' => 'super_admin'
-        ]);
+        $role = Role::findByName(AccessControl::SUPER_ADMIN)->first();;
 
         $user = User::updateOrCreate([
-            'email' => 'example@example.com',
+            'email' => env('APP_SUPER_ADMIN_EMAIL'),
         ],[
             'firstName' => 'System',
             'lastName' => 'Admin',
-            'email' => 'example@example.com',
+            'email' => env('APP_SUPER_ADMIN_EMAIL'),
             'password' => Hash::make(env('APP_SUPER_ADMIN_PASSWORD')),
             'gender' => 'male',
             'contact' => null,
@@ -29,7 +28,7 @@ class AdminAccountSeeder extends Seeder
             'status' => 'active',
         ]);
 
-        if (!$user->hasRole('super_admin')) {
+        if (!$user->hasRole(AccessControl::SUPER_ADMIN)) {
             $user->assignRole($role);
         }
 

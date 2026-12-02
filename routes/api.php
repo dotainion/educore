@@ -6,11 +6,11 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\RecoveryController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\ClassFormController;
-use App\Http\Controllers\Permission\PermissionController;
 use App\Http\Controllers\Role\RoleController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\Users\AddressController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\GradeController;
 use App\Http\Controllers\Users\GuardianController;
 use App\Http\Controllers\MedicalController;
@@ -39,10 +39,13 @@ Route::middleware('auth:sanctum')->group(function(){
 
     Route::crud('contact', ContactController::class);
     Route::crud('address', AddressController::class);
-    Route::crud('role', RoleController::class);
-    Route::prefix('role')->post('/assign', [RoleController::class, 'assignRole']);
-    Route::crud('permission', PermissionController::class);
 
+    Route::prefix('role')->group(function(){
+        Route::crud(controller: RoleController::class);
+        Route::post('/assign', [RoleController::class, 'sync']);
+        Route::post('/unassign', [RoleController::class, 'unsync']);
+    });
+    
     Route::prefix('sys')->group(function(){
        Route::get('/activity/log/list', [ActivityLogController::class, 'list']);
     });
@@ -89,6 +92,14 @@ Route::middleware('auth:sanctum')->group(function(){
 
     Route::prefix('score')->group(function(){
         Route::crud(controller: ScoreController::class);
+    });
+
+    Route::prefix('document')->group(function(){
+        Route::crud(controller: DocumentController::class);
+        Route::get('view', [DocumentController::class, 'show']);
+        Route::get('reference', [DocumentController::class, 'findByReferenceId']);
+        Route::get('creator', [DocumentController::class, 'findByCreatedById']);
+        Route::get('download', [DocumentController::class, 'download']);
     });
 });
 

@@ -14,11 +14,7 @@ return new class extends Migration
         Schema::create('documents', function (Blueprint $table) {
             $table->uuid('documentId')->primary();
 
-            $table->uuid('employeeId');
-            $table->foreign('employeeId')
-                ->references('userId')
-                ->on('users')
-                ->cascadeOnDelete();
+            $table->uuid('referenceId');
 
             $table->uuid('createdById');
             $table->foreign('createdById')
@@ -26,16 +22,13 @@ return new class extends Migration
                 ->on('users')
                 ->cascadeOnDelete();
 
+            $table->string('type');
             $table->string('originalName');
             $table->string('fileName'); // stored name
             $table->string('path');
             $table->string('mimeType');
             $table->unsignedBigInteger('size');
-            $table->string('documentTypeId');
-            $table->dateTime('expiry')->nullable();
             $table->longText('note')->nullable();
-
-            $table->boolean('verified')->default(false);
 
             $table->timestamps();
             $table->softDeletes();

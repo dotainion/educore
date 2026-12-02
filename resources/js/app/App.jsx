@@ -26,7 +26,6 @@ import { AuthProvider } from "./providers/AuthProvider";
 import { AuthRouter } from "./routes/AuthRouter";
 import { AcademicReports } from "./pages/AcademicReports";
 import { ProgressReportList } from "./pages/ProgressReportList";
-import { Settings } from "./pages/Settings";
 import { AcademicAttendance } from "./pages/AcademicAttendance";
 import { StudentDetails } from "./pages/reports/StudentDetails";
 import { AttendanceBehaviour } from "./pages/reports/AttendanceBehaviour";
@@ -58,6 +57,18 @@ import { ChooseTerm } from "./pages/reports/ChooseTerm";
 import { StartReport } from "./pages/reports/StartReport";
 import { ProgressReportWorkspace } from "./pages/reports/ProgressReportWorkspace";
 import { ProgressReportWorkspaceLayout } from "./layout/ProgressReportWorkspaceLayout";
+import { SettingsLayout } from "./layout/SettingsLayout";
+import { Account } from "./pages/settings/Account";
+import { Grading } from "./pages/settings/Grading";
+import { Profile } from "./pages/settings/Profile";
+import { Signature } from "./pages/settings/Signature";
+import { Settings } from "./pages/settings/Settings";
+import { Security } from "./pages/settings/Security";
+import { Appearance } from "./pages/settings/Appearance";
+import { Preference } from "./pages/settings/Preference";
+import { UserRoles } from "./pages/accessControl/UserRoles";
+import { Users } from "./pages/accessControl/Users";
+import { AssignRole } from "./pages/accessControl/AssignRole";
 
 export const App = () =>{
     return (
@@ -135,7 +146,24 @@ export const App = () =>{
                             <Route path={routes.reportsAnalytics} element={<ReportsAnalytics />} />
                             <Route path={routes.dashboard} element={<Dashboard />} />
                             <Route path={routes.notifications} element={<Notifications />} />
-                            <Route path={routes.settings} element={<Settings />} />
+                            <Route path={routes.settings.base} element={<SettingsLayout />}>
+                                <Route path={routes.settings.navigation} element={<Settings />} />
+                                <Route path={routes.settings.account} element={<Account />} />
+                                <Route path={routes.settings.profile} element={<Profile />} />
+                                <Route path={routes.settings.grading} element={<Grading />} />
+                                <Route path={routes.settings.signature} element={<Signature />} />
+                                <Route path={routes.settings.security} element={<Security />} />
+                                <Route path={routes.settings.notification} element={<Notification />} />
+                                <Route path={routes.settings.appearance} element={<Appearance />} />
+                                <Route path={routes.settings.preference} element={<Preference />} />
+                                <Route path={'*'} element={<Navigate to={routes.settings.absolute().navigation} />} />
+                            </Route>
+                            <Route path={routes.accessControl.base}>
+                                <Route path={routes.accessControl.users} element={<Users />} />
+                                <Route path={routes.accessControl.roles()} element={<UserRoles />} />
+                                <Route path={routes.accessControl.assign()} element={<AssignRole />} />
+                                <Route path={'*'} element={<Navigate to={routes.accessControl.absolute().users} />} />
+                            </Route>
                             <Route path={'*'} element={<NotFound />} />
                         </Route>
                         <Route path={routes.signUp} element={<Register />} />

@@ -7,6 +7,7 @@ use App\Http\Resources\Role\RoleResource;
 use App\Models\Role;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Support\AccessControl;
 
 class RoleController extends Controller
 {
@@ -14,12 +15,8 @@ class RoleController extends Controller
         parent::__construct(
             model: Role::class,
             resource: RoleResource::class,
-            createRule: [
-               'name' => 'required|string|unique:roles,name'
-            ],
-            updateRule: [
-               'name' => 'string|unique:roles,name'
-            ]
+            createRule: self::CREATE_RULE_OFF,
+            updateRule: self::UPDATE_RULE_OFF
         );
         $this->response->setStatusCode(successCode: 201);
     }
@@ -28,7 +25,7 @@ class RoleController extends Controller
     public function sync(Request $request)
     {
         $request->validate([
-            'userId' => 'required|exists:users,id',
+            'userId' => 'required|exists:users,userId',
             'role' => 'required|exists:roles,name'
         ]);
 
@@ -36,5 +33,28 @@ class RoleController extends Controller
         $user->assignRole($request->role);
 
         return $this->response->success(message: 'Role assigned successfully');
+    }
+
+    public function unsync(Request $request)
+    {
+        $request->validate([
+            'userId' => 'required|exists:users,userId',
+            'role' => 'required|exists:roles,name'
+        ]);
+
+        $user = User::find($request->userId);
+        $this->preventSuperAdminRoleRemoval($user, $request);
+        $user->removeRole($request->role);
+
+        return $this->response->success(message: 'Role removed successfully');
+    }
+
+    private function preventSuperAdminRoleRemoval(User $user, Request $request):void{
+        if (
+            $user->email === env('APP_SUPER_ADMIN_EMAIL') &&
+            $request->role === AccessControl::SUPER_ADMIN
+        ) {
+            abort(403, 'The permanent Super Administrator role cannot be removed.');
+        }
     }
 }

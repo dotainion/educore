@@ -2,56 +2,34 @@
 
 namespace Database\Seeders;
 
+use App\Support\AccessControl;
 use Illuminate\Database\Seeder;
-use App\Constants\RBACDefinition;
-use App\Models\Permission;
-use App\Models\Role;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
-        /**
-         * 1. CREATE ALL PERMISSIONS FROM SINGLE SOURCE
-         */
-        foreach (RBACDefinition::allPermissions() as $permission) {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        foreach (AccessControl::permissions() as $permission) {
             Permission::firstOrCreate([
-                'name' => $permission
+                'name' => $permission,
+                'guard_name' => 'sanctum',
             ]);
         }
 
-        /**
-         * 2. CREATE ROLES FROM SINGLE SOURCE
-         */
-        foreach (RBACDefinition::roles() as $roleName => $permissions) {
+        foreach (AccessControl::roles() as $name => $permissions) {
             $role = Role::firstOrCreate([
-                'name' => $roleName
+                'name' => $name,
+                'guard_name' => 'sanctum',
             ]);
 
-            // super admin shortcut
-            if (in_array('all', $permissions)) {
-                $role->syncPermissions(Permission::all());
-                continue;
-            }
-
-            $resolved = [];
-
-            foreach ($permissions as $perm) {
-                // wildcard support (employee.*)
-                if (str_contains($perm, '.*')) {
-                    $module = str_replace('.*', '', $perm);
-                    $resolved = array_merge(
-                        $resolved,
-                        Permission::where('name', 'like', "{$module}.%")
-                            ->pluck('name')
-                            ->toArray()
-                    );
-                } else {
-                    $resolved[] = $perm;
-                }
-            }
-
-            $role->syncPermissions(array_unique($resolved));
+            $role->syncPermissions($permissions);
         }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }
